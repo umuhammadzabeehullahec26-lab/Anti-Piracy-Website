@@ -1,13 +1,15 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>YOU ARE CAUGHT!</title>
+<title>YOU ARE CAUGHT! - Anti Piracy Alert</title>
 
 <style>
+
 * {
     box-sizing: border-box;
 }
@@ -15,23 +17,27 @@
 body {
     margin: 0;
     min-height: 100vh;
-    background: radial-gradient(circle, #400000, #080000 75%);
+    background: radial-gradient(circle, #500000, #080000 75%);
     color: white;
     font-family: Arial, sans-serif;
+
     display: flex;
-    align-items: center;
     justify-content: center;
+    align-items: center;
+
     text-align: center;
-    overflow-x: hidden;
 }
 
 .container {
     width: 90%;
     max-width: 650px;
     padding: 35px 20px;
+
+    background: rgba(20, 0, 0, 0.95);
+
     border: 2px solid red;
     border-radius: 20px;
-    background: rgba(20, 0, 0, 0.9);
+
     box-shadow: 0 0 35px red;
 }
 
@@ -41,9 +47,11 @@ body {
 }
 
 h1 {
-    font-size: clamp(35px, 8vw, 65px);
     color: #ff1717;
+    font-size: clamp(36px, 8vw, 65px);
+
     text-shadow: 0 0 20px red;
+
     animation: blink 0.8s infinite;
 }
 
@@ -62,16 +70,19 @@ h2 {
     color: red;
     font-weight: bold;
     font-size: 18px;
-    margin: 25px;
+    margin: 25px 0;
 }
 
 button {
     border: none;
     border-radius: 10px;
+
     padding: 15px 25px;
     margin: 8px;
+
     font-size: 17px;
     font-weight: bold;
+
     cursor: pointer;
 }
 
@@ -89,13 +100,23 @@ button:hover {
     transform: scale(1.05);
 }
 
+#status {
+    color: #ffaaaa;
+    margin-top: 20px;
+}
+
 @keyframes blink {
-    50% { opacity: 0.45; }
+    50% {
+        opacity: 0.4;
+    }
 }
 
 @keyframes pulse {
-    50% { transform: scale(1.15); }
+    50% {
+        transform: scale(1.15);
+    }
 }
+
 </style>
 </head>
 
@@ -128,29 +149,47 @@ button:hover {
         🔇 STOP ALARM
     </button>
 
-    <p id="status">Security alert activated.</p>
+    <p id="status">
+        Attempting to activate security alarm...
+    </p>
 
 </div>
+
+
+<!-- JAVASCRIPT: ALARM FUNCTIONALITY -->
 
 <script>
 
 let audioContext = null;
 let alarmInterval = null;
 
+
 async function startAlarm() {
 
-    if (alarmInterval !== null) return;
+    if (alarmInterval !== null) {
+        return;
+    }
 
     try {
 
-        audioContext = new (
+        const AudioContextClass =
             window.AudioContext ||
-            window.webkitAudioContext
-        )();
+            window.webkitAudioContext;
+
+        audioContext = new AudioContextClass();
 
         await audioContext.resume();
 
+        if (audioContext.state !== "running") {
+            throw new Error("Audio playback is blocked");
+        }
+
         function beep() {
+
+            if (!audioContext ||
+                audioContext.state !== "running") {
+                return;
+            }
 
             const oscillator =
                 audioContext.createOscillator();
@@ -159,48 +198,65 @@ async function startAlarm() {
                 audioContext.createGain();
 
             oscillator.type = "square";
+
             oscillator.frequency.value = 950;
 
             gain.gain.setValueAtTime(
-                0.12,
+                0.15,
                 audioContext.currentTime
             );
 
             oscillator.connect(gain);
+
             gain.connect(audioContext.destination);
 
             oscillator.start();
 
             oscillator.stop(
-                audioContext.currentTime + 0.22
+                audioContext.currentTime + 0.25
             );
         }
 
         beep();
 
-        alarmInterval = setInterval(beep, 450);
+        alarmInterval = setInterval(beep, 500);
 
         document.getElementById("status").innerText =
-            "🚨 ALARM ACTIVE 🚨";
-
-    } catch (error) {
-
-        document.getElementById("status").innerText =
-            "Please allow audio and tap START ALARM.";
+            "🚨 SECURITY ALARM ACTIVE 🚨";
 
     }
+
+    catch (error) {
+
+        if (audioContext) {
+            audioContext.close();
+            audioContext = null;
+        }
+
+        document.getElementById("status").innerText =
+            "Tap START ALARM to enable sound.";
+
+    }
+
 }
+
 
 function stopAlarm() {
 
     if (alarmInterval !== null) {
+
         clearInterval(alarmInterval);
+
         alarmInterval = null;
+
     }
 
     if (audioContext) {
+
         audioContext.close();
+
         audioContext = null;
+
     }
 
     document.getElementById("status").innerText =
@@ -208,11 +264,13 @@ function stopAlarm() {
 
 }
 
-// Attempt autoplay when page opens.
-// Browsers may block audio until user interaction.
 
-window.addEventListener("load", () => {
+// AUTOMATIC ALARM ATTEMPT WHEN WEBSITE OPENS
+
+window.addEventListener("load", function() {
+
     startAlarm();
+
 });
 
 </script>
