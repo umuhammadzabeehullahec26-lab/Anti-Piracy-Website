@@ -1,59 +1,100 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<title>You Are Caught!</title>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+<title>YOU ARE CAUGHT!</title>
+
 <style>
+* {
+    box-sizing: border-box;
+}
+
 body {
     margin: 0;
-    background: #100000;
+    min-height: 100vh;
+    background: radial-gradient(circle, #400000, #080000 75%);
     color: white;
     font-family: Arial, sans-serif;
-    text-align: center;
-    min-height: 100vh;
     display: flex;
-    justify-content: center;
     align-items: center;
+    justify-content: center;
+    text-align: center;
+    overflow-x: hidden;
 }
 
 .container {
-    padding: 25px;
-}
-
-h1 {
-    color: red;
-    font-size: 42px;
-    animation: blink 0.7s infinite;
-}
-
-h2 {
-    font-size: 25px;
-    color: white;
+    width: 90%;
+    max-width: 650px;
+    padding: 35px 20px;
+    border: 2px solid red;
+    border-radius: 20px;
+    background: rgba(20, 0, 0, 0.9);
+    box-shadow: 0 0 35px red;
 }
 
 .warning {
     font-size: 85px;
+    animation: pulse 0.8s infinite;
 }
 
-p {
+h1 {
+    font-size: clamp(35px, 8vw, 65px);
+    color: #ff1717;
+    text-shadow: 0 0 20px red;
+    animation: blink 0.8s infinite;
+}
+
+h2 {
+    font-size: 27px;
+    letter-spacing: 3px;
+}
+
+.message {
     font-size: 19px;
-    color: #ffaaaa;
+    line-height: 1.6;
+    color: #ffbaba;
+}
+
+.alert {
+    color: red;
+    font-weight: bold;
+    font-size: 18px;
+    margin: 25px;
 }
 
 button {
-    background: red;
-    color: white;
-    padding: 15px 25px;
     border: none;
     border-radius: 10px;
-    font-size: 18px;
+    padding: 15px 25px;
+    margin: 8px;
+    font-size: 17px;
+    font-weight: bold;
     cursor: pointer;
 }
 
+.start {
+    background: red;
+    color: white;
+}
+
+.stop {
+    background: #333;
+    color: white;
+}
+
+button:hover {
+    transform: scale(1.05);
+}
+
 @keyframes blink {
-    50% { opacity: 0.3; }
+    50% { opacity: 0.45; }
+}
+
+@keyframes pulse {
+    50% { transform: scale(1.15); }
 }
 </style>
 </head>
@@ -62,68 +103,118 @@ button {
 
 <div class="container">
 
-<div class="warning">🚨</div>
+    <div class="warning">🚨</div>
 
-<h1>YOU ARE CAUGHT!</h1>
+    <h1>YOU ARE CAUGHT!</h1>
 
-<h2>PIRACY IS ILLEGAL</h2>
+    <h2>PIRACY IS ILLEGAL</h2>
 
-<p>
-Your attempt to access pirated content
-has been detected.
-</p>
+    <p class="message">
+        Your attempt to access pirated content
+        has been detected.
+    </p>
 
-<p>Respect creators. Stop piracy!</p>
+    <div class="alert">
+        ⚠ ANTI-PIRACY SECURITY ALERT ⚠
+    </div>
 
-<button onclick="startAlarm()">
-🔊 ACTIVATE ALARM
-</button>
+    <p>Respect creators. Stop piracy!</p>
+
+    <button class="start" onclick="startAlarm()">
+        🔊 START ALARM
+    </button>
+
+    <button class="stop" onclick="stopAlarm()">
+        🔇 STOP ALARM
+    </button>
+
+    <p id="status">Security alert activated.</p>
 
 </div>
 
 <script>
-let audioContext;
-let alarmInterval;
 
-function startAlarm() {
-    if (alarmInterval) return;
+let audioContext = null;
+let alarmInterval = null;
 
-    audioContext = new
-        (window.AudioContext || window.webkitAudioContext)();
+async function startAlarm() {
 
-    if (audioContext.state === "suspended") {
-        audioContext.resume();
+    if (alarmInterval !== null) return;
+
+    try {
+
+        audioContext = new (
+            window.AudioContext ||
+            window.webkitAudioContext
+        )();
+
+        await audioContext.resume();
+
+        function beep() {
+
+            const oscillator =
+                audioContext.createOscillator();
+
+            const gain =
+                audioContext.createGain();
+
+            oscillator.type = "square";
+            oscillator.frequency.value = 950;
+
+            gain.gain.setValueAtTime(
+                0.12,
+                audioContext.currentTime
+            );
+
+            oscillator.connect(gain);
+            gain.connect(audioContext.destination);
+
+            oscillator.start();
+
+            oscillator.stop(
+                audioContext.currentTime + 0.22
+            );
+        }
+
+        beep();
+
+        alarmInterval = setInterval(beep, 450);
+
+        document.getElementById("status").innerText =
+            "🚨 ALARM ACTIVE 🚨";
+
+    } catch (error) {
+
+        document.getElementById("status").innerText =
+            "Please allow audio and tap START ALARM.";
+
     }
-
-    function beep() {
-        const oscillator =
-            audioContext.createOscillator();
-
-        const gain = audioContext.createGain();
-
-        oscillator.connect(gain);
-        gain.connect(audioContext.destination);
-
-        oscillator.type = "square";
-        oscillator.frequency.value = 950;
-
-        gain.gain.value = 0.15;
-
-        oscillator.start();
-
-        setTimeout(() => {
-            oscillator.stop();
-        }, 250);
-    }
-
-    beep();
-    alarmInterval = setInterval(beep, 500);
 }
 
-// Attempt autoplay; browser may block it.
+function stopAlarm() {
+
+    if (alarmInterval !== null) {
+        clearInterval(alarmInterval);
+        alarmInterval = null;
+    }
+
+    if (audioContext) {
+        audioContext.close();
+        audioContext = null;
+    }
+
+    document.getElementById("status").innerText =
+        "Alarm stopped.";
+
+}
+
+// Attempt autoplay when page opens.
+// Browsers may block audio until user interaction.
+
 window.addEventListener("load", () => {
     startAlarm();
 });
+
 </script>
 
 </body>
